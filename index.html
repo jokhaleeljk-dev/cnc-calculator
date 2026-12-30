@@ -1,0 +1,974 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="CNC Calc">
+<meta name="theme-color" content="#14181d">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>CNC Cutting Calculator — Industrial</title>
+<style>
+  :root{
+    --bg:#14181d; --panel:#20262d; --panel2:#262e37; --line:#3b454f;
+    --txt:#e9eef4; --muted:#9fb0bf; --amber:#f5a400; --orange:#ff7a1a;
+    --green:#3ddc84; --red:#ff5f56; --input-bg:#fff3d6; --input-txt:#4a3200;
+    --dro-bg:#070b08; --dro-line:#2c3a2f;
+  }
+  * { box-sizing:border-box; }
+  html,body { margin:0; padding:0; }
+  body {
+    font-family: Arial, Helvetica, sans-serif; color:var(--txt);
+    background:
+      repeating-linear-gradient(0deg, rgba(255,255,255,.015) 0 2px, rgba(0,0,0,.03) 2px 4px),
+      radial-gradient(1200px 600px at 50% -10%, #2a333d 0%, var(--bg) 55%);
+    min-height:100vh;
+  }
+  .hazard { height:10px; background:repeating-linear-gradient(-45deg, var(--amber) 0 16px, #101317 16px 32px); }
+
+  /* ---------- header plate ---------- */
+  header.topbar {
+    background:linear-gradient(180deg,#2b333d,#1b2129);
+    border-bottom:2px solid #0c0f12;
+    box-shadow:0 6px 18px rgba(0,0,0,.5);
+  }
+  .header-inner { max-width:1180px; margin:0 auto; padding:18px 20px 16px; display:flex; justify-content:space-between; align-items:center; gap:18px; flex-wrap:wrap; }
+  .brand-tag { color:var(--amber); font-weight:bold; font-size:11px; letter-spacing:4px; }
+  header h1 { margin:4px 0 2px; font-family:"Arial Black", Arial, sans-serif; font-size:30px; letter-spacing:1px; color:#fff; text-shadow:0 2px 0 #000; }
+  header h1 .thin { color:var(--amber); }
+  header .sub { color:var(--muted); font-size:13px; letter-spacing:2px; font-weight:bold; }
+  .maker-plate {
+    background:linear-gradient(180deg,#39434e,#242b33);
+    border:2px solid #4a555f; border-radius:10px; padding:10px 18px; text-align:center;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.18), 0 4px 10px rgba(0,0,0,.5);
+    color:#aebac6; font-size:10px; letter-spacing:3px; font-weight:bold;
+  }
+  .maker-plate span { display:block; color:var(--amber); font-size:17px; letter-spacing:2px; margin-top:3px; font-family:"Arial Black", Arial, sans-serif; }
+  .rivets { position:relative; }
+  .rivets::before, .rivets::after {
+    content:""; position:absolute; top:8px; width:9px; height:9px; border-radius:50%;
+    background:radial-gradient(circle at 35% 30%, #cfd8e0, #6b7683 60%, #2c333b);
+    box-shadow:inset 0 -1px 2px rgba(0,0,0,.6);
+  }
+  .rivets::before { left:10px; } .rivets::after { right:10px; }
+
+  .wrap { max-width:1180px; margin:0 auto; padding:20px; }
+  .grid { display:grid; grid-template-columns:1.05fr .95fr; gap:20px; align-items:start; }
+  @media (max-width:900px){ .grid{ grid-template-columns:1fr; } }
+
+  /* ---------- panels ---------- */
+  .panel {
+    background:linear-gradient(180deg,var(--panel2),var(--panel));
+    border:1px solid var(--line); border-radius:14px; margin-bottom:20px;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.09), 0 12px 28px rgba(0,0,0,.5);
+    overflow:hidden;
+  }
+  .panel-head {
+    display:flex; align-items:center; gap:12px; padding:13px 16px;
+    background:linear-gradient(180deg,#2b333d,#20262d);
+    border-bottom:3px solid var(--amber);
+  }
+  .panel-num {
+    background:var(--amber); color:#16181b; font-family:"Arial Black", Arial, sans-serif;
+    font-size:15px; padding:5px 10px; border-radius:6px; box-shadow:inset 0 -2px 0 rgba(0,0,0,.35);
+  }
+  .panel-head h2 { margin:0; font-size:18px; letter-spacing:2px; color:#fff; }
+  .panel-head-note { margin-left:auto; color:var(--muted); font-size:10.5px; letter-spacing:2px; font-weight:bold; }
+  .panel-body { padding:16px 18px 18px; }
+
+  /* ---------- input groups ---------- */
+  .group { background:rgba(0,0,0,.22); border:1px solid #333d47; border-radius:12px; padding:13px 14px 11px; margin-bottom:14px; }
+  .group-head { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:10px; }
+  .group-label { font-size:15px; font-weight:bold; letter-spacing:1.5px; color:#fff; }
+  .group-label b { color:var(--amber); font-family:"Arial Black", Arial, sans-serif; }
+  .group-label.feed b { color:var(--orange); }
+  .row2 { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .row2step { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  @media (max-width:560px){ .row2step{ grid-template-columns:1fr; } }
+  label.field-label { display:block; color:var(--muted); font-size:11px; font-weight:bold; letter-spacing:2px; margin:0 0 6px 2px; }
+  .stepper { display:flex; gap:6px; }
+  .stepper input { flex:1; min-width:0; }
+  .step-btn {
+    width:50px; flex:0 0 50px; height:56px; border-radius:10px; border:1px solid #4a555f;
+    background:linear-gradient(180deg,#46515c,#2f3841); color:#fff; font-size:26px; font-weight:bold;
+    cursor:pointer; box-shadow:inset 0 1px 0 rgba(255,255,255,.2), 0 3px 0 #12161b;
+  }
+  .step-btn:active { transform:translateY(2px); box-shadow:inset 0 1px 0 rgba(255,255,255,.15), 0 1px 0 #12161b; background:var(--amber); color:#16181b; }
+  input[type="text"], select.big {
+    width:100%; height:56px; padding:10px 12px; font-size:23px; font-weight:bold; text-align:center;
+    background:linear-gradient(180deg,#fff8e1,#ffedb8); color:var(--input-txt);
+    border:2px solid #a97c00; border-radius:10px; outline:none;
+    box-shadow:inset 0 2px 5px rgba(120,85,0,.25);
+  }
+  input[type="text"]:focus, select.big:focus { border-color:var(--orange); box-shadow:0 0 0 3px rgba(255,122,26,.45), inset 0 2px 5px rgba(120,85,0,.25); }
+  input[type="text"]::placeholder { color:#a08b57; }
+  input.left-align { text-align:left; font-size:17px; background:#f2f5f8; color:#1c242d; border-color:#5b6773; }
+  .hidden-field { display:none !important; }
+  .hint { font-size:12.5px; color:var(--muted); margin-top:8px; line-height:1.5; }
+  .hint b { color:#cfd9e2; }
+
+  /* segmented unit toggle */
+  .seg { display:flex; background:#12161b; border:1px solid #39434d; border-radius:999px; padding:4px; gap:4px; box-shadow:inset 0 2px 5px rgba(0,0,0,.6); }
+  .seg-btn {
+    border:none; cursor:pointer; padding:10px 20px; border-radius:999px; font-size:15px; font-weight:bold;
+    letter-spacing:.5px; color:var(--muted); background:transparent; min-height:44px;
+  }
+  .seg-btn.active { background:linear-gradient(180deg,#ffb62a,var(--amber)); color:#16181b; box-shadow:0 2px 6px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.5); }
+
+  /* ---------- buttons ---------- */
+  .btnrow { display:flex; flex-wrap:wrap; gap:12px; margin-top:16px; }
+  button.action {
+    flex:1 1 200px; min-height:58px; border-radius:12px; border:1px solid rgba(0,0,0,.6);
+    font-size:17px; font-weight:bold; letter-spacing:1.5px; cursor:pointer; color:#fff;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.35), 0 4px 0 rgba(0,0,0,.55);
+  }
+  button.action:active { transform:translateY(3px); box-shadow:inset 0 1px 0 rgba(255,255,255,.3), 0 1px 0 rgba(0,0,0,.55); }
+  .btn-orange { background:linear-gradient(180deg,#ff9a2e,#e56f00); }
+  .btn-green { background:linear-gradient(180deg,#239653,#145c2f); }
+  .btn-steel { background:linear-gradient(180deg,#4a5764,#2f3841); }
+  .btn-red { background:linear-gradient(180deg,#c6453d,#8f2a24); flex:0 0 auto; padding:0 18px; min-height:48px; font-size:14px; }
+  .btn-small { min-height:44px; font-size:13.5px; flex:0 0 auto; padding:0 18px; }
+
+  .warn {
+    display:none; background:#3a1512; border:2px solid var(--red); color:#ffb3ab; border-radius:10px;
+    padding:11px 14px; font-weight:bold; font-size:14px; letter-spacing:.5px; margin-bottom:14px; text-align:center;
+  }
+
+  /* ---------- DRO results ---------- */
+  .dro {
+    background:radial-gradient(600px 220px at 50% 0%, #101b11 0%, var(--dro-bg) 60%);
+    border:2px solid var(--dro-line); border-radius:12px; padding:14px 16px 12px; margin-bottom:14px;
+    box-shadow:inset 0 3px 12px rgba(0,0,0,.85), inset 0 0 40px rgba(61,220,132,.06);
+    text-align:center;
+  }
+  .dro .cap { color:#8fa58f; font-size:11.5px; font-weight:bold; letter-spacing:3px; }
+  .dro .big {
+    font-family: Consolas, "Courier New", monospace; font-weight:bold; color:var(--green);
+    text-shadow:0 0 14px rgba(61,220,132,.55); letter-spacing:2px; line-height:1.05; margin:4px 0 2px;
+  }
+  .dro .big.xl { font-size:64px; }
+  .dro .big.lg { font-size:42px; }
+  .dro .sub { font-family:Consolas,"Courier New",monospace; font-size:13.5px; color:#a9c8ae; line-height:1.55; }
+  .dro .sub b { color:#e2ffe9; }
+  .dro-grid { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+  @media (max-width:560px){ .dro-grid{ grid-template-columns:1fr; } .dro .big.xl{ font-size:52px; } }
+  .copy-row { margin-top:10px; }
+  .summary-rows { font-family:Consolas,"Courier New",monospace; font-size:13.5px; }
+  .summary-rows .srow { display:flex; justify-content:space-between; gap:12px; padding:8px 4px; border-bottom:1px dashed #3b454f; color:var(--muted); }
+  .summary-rows .srow b { color:#fff; text-align:right; }
+
+  /* ---------- presets & history ---------- */
+  select.big { text-align:left; font-size:18px; height:58px; }
+  .preset-info {
+    display:none; margin-top:12px; font-size:14px; line-height:1.6; color:#d7e6f5;
+    background:#16202b; border:1px solid #37506b; border-left:5px solid var(--amber);
+    border-radius:10px; padding:11px 13px;
+  }
+  .folder-line { font-family:Consolas,"Courier New",monospace; font-size:13px; color:#ffd88a; align-self:center; word-break:break-all; }
+  .entry {
+    border:1px solid #3b454f; border-left:5px solid var(--amber); border-radius:10px;
+    background:rgba(0,0,0,.25); padding:12px 14px; margin-bottom:10px; font-size:14px; line-height:1.55;
+  }
+  .entry b.name { color:#fff; font-size:15px; }
+  .entry .meta { font-size:12px; color:var(--muted); font-family:Consolas,"Courier New",monospace; }
+  .entry .mono { font-family:Consolas,"Courier New",monospace; color:#cfe3d2; }
+  .entry .acts { display:flex; gap:10px; margin-top:9px; flex-wrap:wrap; }
+  .empty { color:var(--muted); font-style:italic; }
+  .spec-plate { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; }
+  @media (max-width:760px){ .spec-plate{ grid-template-columns:1fr; } }
+  .spec-chip {
+    background:#12161b; border:1px solid #39434d; border-radius:10px; padding:11px 13px;
+    font-family:Consolas,"Courier New",monospace; font-size:13px; color:#c7d2dd; line-height:1.6;
+    box-shadow:inset 0 2px 6px rgba(0,0,0,.6);
+  }
+  .spec-chip b { color:var(--amber); }
+  footer.maker { text-align:center; padding:6px 16px 26px; }
+  .maker-line { color:var(--muted); font-size:11px; letter-spacing:3px; font-weight:bold; }
+  .maker-line span { color:var(--amber); font-family:"Arial Black", Arial, sans-serif; letter-spacing:2px; }
+
+  /* ---------- printable sheet (screen: hidden) ---------- */
+  #printSheet { display:none; }
+  .sheet-head { display:flex; justify-content:space-between; gap:20px; border-bottom:4px solid #232a31; padding-bottom:7px; margin-bottom:8px; }
+  .sheet-title { font-size:20px; font-weight:bold; color:#232a31; letter-spacing:.5px; }
+  .sheet-sub { color:#444; margin-top:4px; font-size:11.5px; }
+  .sheet-date { text-align:right; font-size:11px; color:#333; }
+  .sheet-date span { font-weight:bold; }
+  .sheet-sec { background:#232a31; color:#fff; font-weight:bold; padding:6px 9px; margin:10px 0 0; font-size:13.5px; }
+  .sheet-sec.rec { background:#b35c00; }
+  .sheet-table { width:100%; border-collapse:collapse; font-size:13px; }
+  .sheet-table th, .sheet-table td { border:1px solid #999; padding:5px 8px; text-align:left; vertical-align:middle; }
+  .sheet-table th { background:#eceff3; }
+  .rec-big { font-size:17px; font-weight:bold; color:#14532d; }
+  .write-line { border-bottom:1.5px solid #666; height:15px; }
+  .sheet-notes { font-size:12px; line-height:1.45; border:1px solid #999; padding:7px 12px 7px 28px; margin:0; }
+  .sheet-sign { width:100%; border-collapse:collapse; margin-top:12px; font-size:12px; }
+  .sheet-sign td { padding:10px 8px 3px; }
+  .sheet-foot { margin-top:10px; font-size:10.5px; color:#555; border-top:1px solid #bbb; padding-top:6px; line-height:1.5; }
+  @page { size:A4 portrait; margin:10mm; }
+  @media print {
+    html, body { margin:0 !important; padding:0 !important; background:#fff; }
+    body > *:not(#printSheet) { display:none !important; }
+    #printSheet { display:block !important; color:#000; zoom:0.80; page-break-inside:avoid; }
+  }
+</style>
+</head>
+<body>
+
+<div class="hazard"></div>
+<header class="topbar">
+  <div class="header-inner">
+    <div>
+      <div class="brand-tag">WORKSHOP SERIES</div>
+      <h1>CNC CUTTING <span class="thin">CALCULATOR</span></h1>
+      <div class="sub">MIN / MAX → MIDPOINT &nbsp;·&nbsp; S &nbsp;·&nbsp; ap &nbsp;·&nbsp; F0.00</div>
+    </div>
+    <div class="maker-plate rivets">DESIGNED BY<span>MEHMET MARDINI</span></div>
+  </div>
+</header>
+<div class="hazard"></div>
+
+<div class="wrap" id="appUI">
+  <div class="grid">
+
+    <!-- INSTALLED INPUTS -->
+    <section class="panel">
+      <div class="panel-head"><span class="panel-num">01</span><h2>INPUTS</h2><span class="panel-head-note">CHANGE YELLOW FIELDS</span></div>
+      <div class="panel-body">
+        <div id="warn" class="warn">ENTER Vc AND D TO CALCULATE</div>
+
+        <div class="group">
+          <div class="group-head">
+            <div class="group-label">CUTTING SPEED <b>Vc</b></div>
+            <div class="seg">
+              <button type="button" class="seg-btn" data-group="vcUnit" data-value="m/min">m/min</button>
+              <button type="button" class="seg-btn" data-group="vcUnit" data-value="SFM">SFM</button>
+            </div>
+            <select id="vcUnit" class="hidden-field"><option value="m/min" selected>m/min</option><option value="SFM">SFM</option></select>
+          </div>
+          <div class="row2step">
+            <div>
+              <label class="field-label" for="vcMin">Vc — MIN</label>
+              <div class="stepper">
+                <button type="button" class="step-btn" data-target="vcMin" data-step="5" data-dir="-1">−</button>
+                <input id="vcMin" type="text" inputmode="decimal" value="100">
+                <button type="button" class="step-btn" data-target="vcMin" data-step="5" data-dir="1">+</button>
+              </div>
+            </div>
+            <div>
+              <label class="field-label" for="vcMax">Vc — MAX</label>
+              <div class="stepper">
+                <button type="button" class="step-btn" data-target="vcMax" data-step="5" data-dir="-1">−</button>
+                <input id="vcMax" type="text" inputmode="decimal" value="160">
+                <button type="button" class="step-btn" data-target="vcMax" data-step="5" data-dir="1">+</button>
+              </div>
+            </div>
+          </div>
+          <div class="hint">From the insert box: min &amp; max (e.g. <b>330–430 SFM</b> or <b>60–130 m/min</b>). One value only? Put it in MIN, leave MAX blank.</div>
+        </div>
+
+        <div class="group">
+          <div class="group-head">
+            <div class="group-label feed">FEED <b>F / fn / fz / FC</b></div>
+            <div class="seg">
+              <button type="button" class="seg-btn" data-group="fUnit" data-value="mm/rev">mm/rev</button>
+              <button type="button" class="seg-btn" data-group="fUnit" data-value="IPR">IPR</button>
+            </div>
+            <select id="fUnit" class="hidden-field"><option value="mm/rev" selected>mm/rev</option><option value="IPR">IPR</option></select>
+          </div>
+          <div class="row2step">
+            <div>
+              <label class="field-label" for="fMin">FEED — MIN</label>
+              <div class="stepper">
+                <button type="button" class="step-btn" data-target="fMin" data-step="0.01" data-dir="-1">−</button>
+                <input id="fMin" type="text" inputmode="decimal" value="0.02">
+                <button type="button" class="step-btn" data-target="fMin" data-step="0.01" data-dir="1">+</button>
+              </div>
+            </div>
+            <div>
+              <label class="field-label" for="fMax">FEED — MAX</label>
+              <div class="stepper">
+                <button type="button" class="step-btn" data-target="fMax" data-step="0.01" data-dir="-1">−</button>
+                <input id="fMax" type="text" inputmode="decimal" value="0.30">
+                <button type="button" class="step-btn" data-target="fMax" data-step="0.01" data-dir="1">+</button>
+              </div>
+            </div>
+          </div>
+          <div class="hint">Whichever letter is printed (F / fn / fz / FC / ipr) — enter its range. Comma decimals work too (<b>0,20</b>).</div>
+        </div>
+
+        <div class="row2step" style="margin-bottom:14px;">
+          <div class="group" style="margin-bottom:0;">
+            <label class="field-label" for="ap">DEPTH OF CUT ap (mm) — OPTIONAL</label>
+            <div class="stepper">
+              <button type="button" class="step-btn" data-target="ap" data-step="0.05" data-dir="-1">−</button>
+              <input id="ap" type="text" inputmode="decimal" placeholder="—">
+              <button type="button" class="step-btn" data-target="ap" data-step="0.05" data-dir="1">+</button>
+            </div>
+            <div class="hint">Blank if not printed on the box.</div>
+          </div>
+          <div class="group" style="margin-bottom:0;">
+            <label class="field-label" for="diam">DIAMETER D (mm)</label>
+            <div class="stepper">
+              <button type="button" class="step-btn" data-target="diam" data-step="1" data-dir="-1">−</button>
+              <input id="diam" type="text" inputmode="decimal" value="50">
+              <button type="button" class="step-btn" data-target="diam" data-step="1" data-dir="1">+</button>
+            </div>
+            <div class="hint">At the cutting edge (milling: cutter Ø).</div>
+          </div>
+        </div>
+
+        <label class="field-label" for="matName">MATERIAL / INSERT NAME (FOR YOUR SAVED READINGS)</label>
+        <input id="matName" class="left-align" type="text" placeholder="e.g. DCMT 11T308, steel">
+
+        <div class="btnrow">
+          <button id="saveReadingBtn" type="button" class="action btn-orange">SAVE READING</button>
+          <button id="printBtn" type="button" class="action btn-green">PRINT SETUP SHEET</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- RESULTS -->
+    <section class="panel">
+      <div class="panel-head"><span class="panel-num">02</span><h2>RESULTS</h2><span class="panel-head-note">MIDPOINT VALUES</span></div>
+      <div class="panel-body">
+        <div class="dro">
+          <div class="cap">SPINDLE SPEED &nbsp;S&nbsp; (RPM)</div>
+          <div class="big xl" id="resS">—</div>
+          <div class="sub" id="resSRange">Allowed range: —</div>
+          <div class="sub" id="resProgram">Program: —</div>
+          <div class="copy-row">
+            <button id="copyBtn" type="button" class="action btn-steel btn-small">COPY PROGRAM LINE</button>
+          </div>
+          <div class="hint" id="copyMsg" style="text-align:center;"></div>
+        </div>
+
+        <div class="dro-grid">
+          <div class="dro">
+            <div class="cap">DEPTH OF CUT &nbsp;ap&nbsp; (mm)</div>
+            <div class="big lg" id="resAp">—</div>
+            <div class="sub" id="resApNote">ap not on box</div>
+          </div>
+          <div class="dro">
+            <div class="cap">FEED WORD — TYPE THIS</div>
+            <div class="big lg" id="resF">—</div>
+            <div class="sub" id="resFNote">Midpoint of feed range</div>
+          </div>
+        </div>
+
+        <div class="summary-rows">
+          <div class="srow"><span>Vc CONVERTED</span><b id="sumVc">—</b></div>
+          <div class="srow"><span>FEED CONVERTED</span><b id="sumFeed">—</b></div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- INSERTS / PRESETS -->
+  <section class="panel">
+    <div class="panel-head"><span class="panel-num">03</span><h2>SAVED INSERTS</h2><span class="panel-head-note">DESKTOP\CNC_INSERTS</span></div>
+    <div class="panel-body">
+      <label class="field-label" for="presetSelect">LOAD AN INSERT</label>
+      <select id="presetSelect" class="big"></select>
+      <div id="presetInfo" class="preset-info"></div>
+
+      <div class="row2" style="margin-top:12px;">
+        <div>
+          <label class="field-label" for="presetName">SAVE CURRENT VALUES AS INSERT NAMED</label>
+          <input id="presetName" class="left-align" type="text" placeholder="e.g. My DCMT for steel">
+        </div>
+        <div style="display:flex;gap:10px;align-items:flex-end;">
+          <button id="savePresetBtn" type="button" class="action btn-orange" style="flex:1;">SAVE INSERT</button>
+          <button id="deletePresetBtn" type="button" class="action btn-red">DELETE</button>
+        </div>
+      </div>
+
+      <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-top:16px;">
+        <button id="openFolderBtn" type="button" class="action btn-steel btn-small" style="flex:0 0 auto;">OPEN INSERTS FOLDER</button>
+        <div id="insertsFolderPath" class="folder-line"></div>
+      </div>
+      <div class="hint">Your saved inserts are real files inside the <b>CNC_Inserts</b> folder on the Desktop. Built-in list = real box data from common inserts.</div>
+    </div>
+  </section>
+
+  <!-- HISTORY -->
+  <section class="panel">
+    <div class="panel-head"><span class="panel-num">04</span><h2>SAVED READINGS</h2><span class="panel-head-note">YOUR JOB HISTORY</span></div>
+    <div class="panel-body">
+      <div id="historyList"><p class="empty">No readings saved yet. Press SAVE READING to store the current values.</p></div>
+      <div class="btnrow" style="max-width:300px;">
+        <button id="clearHistoryBtn" type="button" class="action btn-red">CLEAR ALL READINGS</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- SPEC PLATE -->
+  <div class="spec-plate" style="margin-bottom:20px;">
+    <div class="spec-chip"><b>SFM</b> Surface Feet/min<br>1 SFM = 0.3048 m/min<br>330–430 SFM ≈ 100–131 m/min</div>
+    <div class="spec-chip"><b>IPR</b> Inches / Revolution<br>1 ipr = 25.4 mm/rev<br>.001–.012 ipr ≈ 0.03–0.30 mm/rev</div>
+    <div class="spec-chip"><b>S</b> = 1000 × Vc ÷ (π × D)<br>ap = radial pass<br>Ø reduction = 2 × ap · F in G99</div>
+  </div>
+</div>
+
+<footer class="maker">
+  <div class="maker-line">DESIGNED BY <span>MEHMET MARDINI</span></div>
+</footer>
+
+<!-- ================= PRINTABLE SETUP SHEET (print only) ================= -->
+<div id="printSheet">
+  <div class="sheet-head">
+    <div>
+      <div class="sheet-title">CNC CUTTING SETUP SHEET</div>
+      <div class="sheet-sub">Simple CNC Cutting Calculator — midpoint recommendation from the insert-box range · Designed by MEHMET MARDINI</div>
+    </div>
+    <div class="sheet-date">Date / time<br><span id="pDate">—</span></div>
+  </div>
+
+  <div class="sheet-sec">1) INSERT BOX DATA — as printed on the box</div>
+  <table class="sheet-table">
+    <tr><th style="width:36%;">Item</th><th>As written on the box</th></tr>
+    <tr><td>Insert name</td><td id="pInsert">—</td></tr>
+    <tr><td>Material</td><td><div class="write-line"></div></td></tr>
+    <tr><td>Cutting speed Vc</td><td id="pBoxVc">—</td></tr>
+    <tr><td>Feed (F / fn / fz / FC)</td><td id="pBoxFeed">—</td></tr>
+    <tr><td>Depth of cut ap</td><td id="pBoxAp">—</td></tr>
+    <tr><td>Workpiece / cutter diameter D</td><td id="pBoxD">—</td></tr>
+  </table>
+
+  <div class="sheet-sec">2) ALLOWED RANGE — converted</div>
+  <table class="sheet-table">
+    <tr><th style="width:36%;">Item</th><th>Allowed range (converted to metric)</th></tr>
+    <tr><td>Cutting speed Vc</td><td id="pConvVc">—</td></tr>
+    <tr><td>Feed</td><td id="pConvFeed">—</td></tr>
+    <tr><td>Spindle speed S</td><td id="pConvS">—</td></tr>
+  </table>
+
+  <div class="sheet-sec rec">3) RECOMMENDED SETTINGS — USE THESE (MIDPOINT)</div>
+  <table class="sheet-table">
+    <tr><th style="width:36%;">Setting</th><th>Value for the program</th></tr>
+    <tr><td>Spindle speed</td><td id="pRecS" class="rec-big">—</td></tr>
+    <tr><td>Feed word</td><td id="pRecF" class="rec-big">—</td></tr>
+    <tr><td>Depth of cut ap</td><td id="pRecAp" class="rec-big">—</td></tr>
+    <tr><td>Feed rate at recommended S</td><td id="pRecMm">—</td></tr>
+  </table>
+
+  <div class="sheet-sec">4) NOTES — check before cutting</div>
+  <ul class="sheet-notes">
+    <li>The recommended values are the <b>midpoint</b> of the manufacturer's box range.</li>
+    <li><b>ap</b> is the radial depth per pass — diameter reduction per pass = <b>2 × ap</b>.</li>
+    <li>The feed word is in <b>mm/rev under G99</b>. Do not use an F0.xx value in G98 mode.</li>
+    <li>Vc is a manufacturer recommendation, not a guaranteed maximum — check machine RPM, power, rigidity, holder and coolant.</li>
+    <li>Use the diameter <b>at the cutting edge</b> for D.</li>
+  </ul>
+
+  <table class="sheet-sign">
+    <tr>
+      <td style="width:33%;">Operator<div class="write-line"></div></td>
+      <td style="width:33%;">Machine<div class="write-line"></div></td>
+      <td style="width:34%;">Checked by<div class="write-line"></div></td>
+    </tr>
+  </table>
+
+  <div class="sheet-foot">
+    Designed by MEHMET MARDINI · Simple CNC Cutting Calculator. Conversions: 1 SFM = 0.3048 m/min · 1 ipr = 25.4 mm/rev · S = 1000 × Vc ÷ (π × D).
+    Keep this sheet with the job program.
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  var $ = function(id){ return document.getElementById(id); };
+
+  /* ---------- storage with fallback ---------- */
+  var mem = {};
+  function storeLoad(key, fallback){
+    try { var v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback; }
+    catch(e){ return (key in mem) ? mem[key] : fallback; }
+  }
+  function storeSave(key, value){
+    mem[key] = value;
+    try { localStorage.setItem(key, JSON.stringify(value)); } catch(e){}
+  }
+
+  /* ---------- helpers ---------- */
+  function parseNum(str){
+    if (str === null || str === undefined) return null;
+    str = String(str).trim().replace(/\s+/g,"").replace(",", ".");
+    if (str === "") return null;
+    var n = parseFloat(str);
+    return isNaN(n) ? null : n;
+  }
+  function val(id){ return parseNum($(id).value); }
+  function loHi(a, b){
+    if (a === null && b === null) return [null, null];
+    if (a === null) a = b;
+    if (b === null) b = a;
+    return (a <= b) ? [a, b] : [b, a];
+  }
+  function esc(s){
+    return String(s).replace(/[&<>"']/g, function(c){
+      return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+    });
+  }
+  function fmtRange(x, y, dec){
+    if (x === null || y === null) return "—";
+    var f = function(n){ return dec ? n.toFixed(dec) : String(Math.round(n)); };
+    return (Math.abs(x-y) < 1e-9) ? f(x) : (f(x) + " - " + f(y));
+  }
+
+  /* ---------- built-in real inserts (from boxes) ---------- */
+  var DEFAULT_PRESETS = [
+    { name:"Tungaloy 16ER10ISO-B AH725 - Threading (Steel P)", vcMin:60, vcMax:130, vcUnit:"m/min", fMin:1.00, fMax:1.00, fUnit:"mm/rev", ap:"", diam:50, info:"External ISO metric threading insert, pitch 1.00 mm, right-hand laydown. Box Vc: P 60-130, M 100-160, K 100-130 m/min. Feed = pitch (1.00 mm/rev). No single ap on the box - cut the thread in several passes." },
+    { name:"Tungaloy 16ER10ISO-B AH725 - Threading (Cast iron M)", vcMin:100, vcMax:160, vcUnit:"m/min", fMin:1.00, fMax:1.00, fUnit:"mm/rev", ap:"", diam:50, info:"External ISO metric threading insert, pitch 1.00 mm, right-hand. Box Vc for M materials: 100-160 m/min. Feed = pitch (1.00 mm/rev). No single ap on the box - cut the thread in several passes." },
+    { name:"Tungaloy 16ER10ISO-B AH725 - Threading (Cast iron K)", vcMin:100, vcMax:130, vcUnit:"m/min", fMin:1.00, fMax:1.00, fUnit:"mm/rev", ap:"", diam:50, info:"External ISO metric threading insert, pitch 1.00 mm, right-hand. Box Vc for K materials: 100-130 m/min. Feed = pitch (1.00 mm/rev). No single ap on the box - cut the thread in several passes." },
+    { name:"Tungaloy DCMT11T306-PS AH905 - Superalloy (S)", vcMin:20, vcMax:100, vcUnit:"m/min", fMin:0.02, fMax:0.30, fUnit:"mm/rev", ap:"", diam:50, info:"DCMT 11T306-PS, grade AH905 for superalloys (S). Box: Vc 20-100 m/min, f 0.02-0.30 mm/rev. Catalog ap 0.5-2.5 mm - choose your pass depth inside this range." },
+    { name:"Achteck DCMT11T308E-KC2 AC102K - Cast iron (K)", vcMin:125, vcMax:490, vcUnit:"m/min", fMin:0.12, fMax:0.36, fUnit:"mm/rev", ap:"", diam:50, info:"DCMT 11T308E-KC2, grade AC102K. Box for K01-K15 cast iron: Vc 125-490 m/min, ap 0.80-3.5 mm, f 0.12-0.36 mm/rev. ap is left blank here - enter your pass depth (0.80-3.5)." },
+    { name:"Achteck RPMW10T3M0E-HR2 AP151H - Hardened steel (H)", vcMin:35, vcMax:80, vcUnit:"m/min", fMin:0.10, fMax:0.35, fUnit:"mm/rev", ap:"", diam:50, info:"Round insert dia 10 mm (RPMW 10T3M0E), grade AP151H for hardened steel H10-H20. Box: Vc 35-80 m/min, ap 0.1-1.5 mm, fz 0.10-0.35 mm per tooth. NOTE: feed here is PER TOOTH - enter the cutter diameter as D, and multiply by the number of teeth z for the machine feed." },
+    { name:"Kraft QGMN200-M KR1025 - Grooving 2mm (Steel P)", vcMin:80, vcMax:160, vcUnit:"m/min", fMin:0.05, fMax:0.08, fUnit:"mm/rev", ap:"", diam:50, info:"Grooving insert 2.0 mm wide, grade KR1025. Box P (steel): fn 0.06 (0.05-0.08) mm/rev, Vc 120 (80-160) m/min. ap is not printed on the box." },
+    { name:"Kraft QGMN200-M KR1025 - Grooving 2mm (Stainless M)", vcMin:60, vcMax:120, vcUnit:"m/min", fMin:0.02, fMax:0.10, fUnit:"mm/rev", ap:"", diam:50, info:"Grooving insert 2.0 mm wide, grade KR1025. Box M (stainless): fn 0.04 (0.02-0.10) mm/rev, Vc 80 (60-120) m/min. ap is not printed on the box." }
+  ];
+
+  var current = null;
+  var loadingPreset = false;
+
+  /* ---------- segmented unit toggles ---------- */
+  function syncSegs(){
+    document.querySelectorAll(".seg-btn").forEach(function(btn){
+      var sel = $(btn.getAttribute("data-group"));
+      btn.classList.toggle("active", sel && sel.value === btn.getAttribute("data-value"));
+    });
+  }
+  function markCustom(){
+    if (loadingPreset) return;
+    $("presetSelect").value = "__custom__";
+    var pi = $("presetInfo");
+    if (pi){ pi.style.display = "none"; pi.textContent = ""; }
+  }
+  document.querySelectorAll(".seg-btn").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      var sel = $(btn.getAttribute("data-group"));
+      if (sel) sel.value = btn.getAttribute("data-value");
+      syncSegs();
+      calculate();
+      markCustom();
+    });
+  });
+
+  /* ---------- +/- steppers (glove-friendly) ---------- */
+  document.querySelectorAll(".step-btn").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      var input = $(btn.getAttribute("data-target"));
+      if (!input) return;
+      var stepStr = btn.getAttribute("data-step");
+      var step = parseFloat(stepStr) || 0;
+      var dir = parseInt(btn.getAttribute("data-dir"), 10) || 1;
+      var cur = parseNum(input.value);
+      if (cur === null) cur = 0;
+      var decimals = (stepStr.indexOf(".") >= 0) ? stepStr.split(".")[1].length : 0;
+      var factor = Math.pow(10, decimals);
+      var nv = Math.round((cur + step * dir) * factor) / factor;
+      if (nv < 0) nv = 0;
+      input.value = decimals ? nv.toFixed(decimals).replace(/0+$/,"").replace(/\.$/,"") : String(nv);
+      calculate();
+      markCustom();
+    });
+  });
+
+  /* ---------- core calculation ---------- */
+  function calculate(){
+    var vcFactor  = ($("vcUnit").value === "SFM") ? 0.3048 : 1;
+    var feedFactor = ($("fUnit").value === "IPR") ? 25.4 : 1;
+
+    var vc = loHi(val("vcMin"), val("vcMax"));
+    var fd = loHi(val("fMin"), val("fMax"));
+    var vcLo = vc[0] === null ? null : vc[0]*vcFactor;
+    var vcHi = vc[1] === null ? null : vc[1]*vcFactor;
+    var fLo  = fd[0] === null ? null : fd[0]*feedFactor;
+    var fHi  = fd[1] === null ? null : fd[1]*feedFactor;
+    var vcMid = (vcLo === null) ? null : (vcLo+vcHi)/2;
+    var fMid  = (fLo  === null) ? null : (fLo+fHi)/2;
+    var D = val("diam");
+    var apVal = val("ap");
+
+    var sMid=null, sLo=null, sHi=null;
+    if (D !== null && D > 0 && vcMid !== null){
+      sMid = Math.round(1000*vcMid/(Math.PI*D));
+      sLo  = Math.round(1000*vcLo/(Math.PI*D));
+      sHi  = Math.round(1000*vcHi/(Math.PI*D));
+    }
+
+    var warn = $("warn");
+    if (sMid === null){ warn.style.display = "block"; warn.textContent = "ENTER Vc AND D TO CALCULATE"; }
+    else warn.style.display = "none";
+
+    $("resS").textContent = (sMid === null) ? "—" : String(sMid);
+    $("resSRange").textContent = (sMid === null) ? "Allowed range: —"
+      : "Allowed range: " + fmtRange(sLo, sHi, 0) + " RPM";
+    $("resProgram").textContent = (sMid === null) ? "Program: —" : "Program: S" + sMid + " M03";
+    $("copyMsg").textContent = "";
+
+    if (apVal === null){
+      $("resAp").textContent = "—";
+      $("resApNote").textContent = "ap not on box — choose by material & holder";
+    } else {
+      $("resAp").textContent = String(apVal);
+      $("resApNote").textContent = "Radial pass (Ø reduction = 2 × ap)";
+    }
+
+    if (fMid === null){
+      $("resF").textContent = "—";
+      $("resFNote").textContent = "Enter the feed range";
+    } else {
+      $("resF").textContent = "F" + fMid.toFixed(2);
+      var mmMin = (sMid === null) ? null : Math.round(fMid*sMid);
+      $("resFNote").textContent = "Midpoint | approx. " + (mmMin === null ? "—" : mmMin) + " mm/min (G99)";
+    }
+
+    $("sumVc").textContent = (vcMid === null) ? "—"
+      : fmtRange(vcLo, vcHi, 0) + " m/min (mid " + Math.round(vcMid) + ")";
+    $("sumFeed").textContent = (fMid === null) ? "—"
+      : fmtRange(fLo, fHi, 2) + " mm/rev (mid " + fMid.toFixed(2) + ")";
+
+    current = {
+      vcMin:$("vcMin").value, vcMax:$("vcMax").value, vcUnit:$("vcUnit").value,
+      fMin:$("fMin").value, fMax:$("fMax").value, fUnit:$("fUnit").value,
+      ap:$("ap").value, diam:$("diam").value, matName:$("matName").value.trim(),
+      vcMid:vcMid, fMid:fMid, sMid:sMid, apVal:apVal,
+      vcLo:vcLo, vcHi:vcHi, fLo:fLo, fHi:fHi, sLo:sLo, sHi:sHi, D:D
+    };
+    renderPrintSheet();
+    return current;
+  }
+
+  /* ---------- printable setup sheet ---------- */
+  function renderPrintSheet(){
+    if (!current) return;
+    $("pDate").textContent = new Date().toLocaleString();
+    $("pInsert").textContent = current.matName ? current.matName : "— (write the insert name here)";
+
+    function rawText(a, b, unit){
+      a = String(a === null || a === undefined ? "" : a).trim();
+      b = String(b === null || b === undefined ? "" : b).trim();
+      if (!a && !b) return "—";
+      if (a && b && a !== b) return a + " - " + b + " " + unit;
+      return (a || b) + " " + unit;
+    }
+    function fmtFeed(n){
+      return n.toFixed(3).replace(/0+$/,"").replace(/\.$/,"");
+    }
+    $("pBoxVc").textContent = rawText(current.vcMin, current.vcMax, current.vcUnit);
+    $("pBoxFeed").textContent = rawText(current.fMin, current.fMax, current.fUnit);
+    $("pBoxAp").textContent = (current.apVal === null) ? "— (not printed on the box)" : (String(current.apVal) + " mm");
+    $("pBoxD").textContent = (current.D === null || current.D === undefined) ? "—" : (String(current.D) + " mm");
+
+    $("pConvVc").textContent = (current.vcLo === null) ? "—" : fmtRange(current.vcLo, current.vcHi, 0) + " m/min";
+    $("pConvFeed").textContent = (current.fLo === null) ? "—"
+      : ((Math.abs(current.fLo-current.fHi) < 1e-9) ? fmtFeed(current.fLo) : (fmtFeed(current.fLo) + " - " + fmtFeed(current.fHi))) + " mm/rev";
+    $("pConvS").textContent = (current.sLo === null || current.sLo === undefined) ? "—" : fmtRange(current.sLo, current.sHi, 0) + " RPM";
+
+    $("pRecS").textContent = (current.sMid === null) ? "—" : ("S" + current.sMid + " M03  (" + current.sMid + " RPM)");
+    $("pRecF").textContent = (current.fMid === null) ? "—" : ("F" + current.fMid.toFixed(2) + "  (G99, mm/rev)");
+    $("pRecAp").textContent = (current.apVal === null) ? "— (choose by material & holder)" : (String(current.apVal) + " mm radial");
+    $("pRecMm").textContent = (current.fMid === null || current.sMid === null) ? "—"
+      : ("approx. " + Math.round(current.fMid*current.sMid) + " mm/min");
+  }
+
+  function setFields(p){
+    $("vcMin").value = p.vcMin; $("vcMax").value = p.vcMax; $("vcUnit").value = p.vcUnit;
+    $("fMin").value = p.fMin;   $("fMax").value = p.fMax;   $("fUnit").value = p.fUnit;
+    $("ap").value = (p.ap === null || p.ap === undefined) ? "" : p.ap;
+    $("diam").value = p.diam;
+    if (p.matName !== undefined) $("matName").value = p.matName;
+    syncSegs();
+  }
+
+  /* ---------- inserts: files in Desktop\CNC_Inserts (desktop app) or browser storage ---------- */
+  var useFiles = !!(window.cncAPI && window.cncAPI.listPresets);
+  var cachedUserPresets = [];
+  var insertsFolderPath = "";
+  function getUserPresets(){
+    if (useFiles) return cachedUserPresets.slice();
+    var v = storeLoad("cncPresetsV1", []); return Array.isArray(v) ? v : [];
+  }
+  function updateFolderUI(msg){
+    var el = $("insertsFolderPath");
+    if (el) el.textContent = useFiles ? ("Folder: " + (insertsFolderPath || "Desktop\\CNC_Inserts")) : "Inserts folder (Desktop\\CNC_Inserts) is available in the desktop program.";
+    if (msg) $("copyMsg").textContent = msg;
+  }
+
+  function renderPresetOptions(selectedValue){
+    var sel = $("presetSelect");
+    sel.innerHTML = "";
+    var custom = document.createElement("option");
+    custom.value = "__custom__"; custom.textContent = "Custom (current values)";
+    sel.appendChild(custom);
+
+    var g1 = document.createElement("optgroup"); g1.label = "Built-in inserts (from your boxes)";
+    DEFAULT_PRESETS.forEach(function(p, i){
+      var o = document.createElement("option");
+      o.value = "default:" + i; o.textContent = p.name;
+      g1.appendChild(o);
+    });
+    sel.appendChild(g1);
+
+    var mine = getUserPresets();
+    if (mine.length){
+      var g2 = document.createElement("optgroup"); g2.label = "Your inserts (CNC_Inserts folder)";
+      mine.forEach(function(p, i){
+        var o = document.createElement("option");
+        o.value = "user:" + i; o.textContent = p.name;
+        g2.appendChild(o);
+      });
+      sel.appendChild(g2);
+    }
+    sel.value = selectedValue || "__custom__";
+  }
+
+  function loadPresetFromSelect(){
+    var v = $("presetSelect").value;
+    var p = null;
+    if (v.indexOf("default:") === 0) p = DEFAULT_PRESETS[parseInt(v.slice(8),10)];
+    else if (v.indexOf("user:") === 0) p = getUserPresets()[parseInt(v.slice(5),10)];
+    if (!p) return;
+    var pi = $("presetInfo");
+    if (pi){ pi.textContent = p.info ? ("About this insert: " + p.info) : ""; pi.style.display = p.info ? "block" : "none"; }
+    loadingPreset = true;
+    setFields(p);
+    calculate();
+    loadingPreset = false;
+  }
+
+  $("presetSelect").addEventListener("change", loadPresetFromSelect);
+
+  $("savePresetBtn").addEventListener("click", function(){
+    var c = calculate();
+    var name = $("presetName").value.trim() || c.matName || ("Preset " + new Date().toLocaleString());
+    var entry = {
+      name:name,
+      vcMin:c.vcMin, vcMax:c.vcMax, vcUnit:c.vcUnit,
+      fMin:c.fMin, fMax:c.fMax, fUnit:c.fUnit,
+      ap:c.ap, diam:c.diam, matName:c.matName
+    };
+    var done = function(msg){
+      $("presetName").value = "";
+      var idx = -1; var mine2 = getUserPresets();
+      for (var i=0;i<mine2.length;i++){ if (mine2[i].name === name) idx = i; }
+      renderPresetOptions(idx >= 0 ? "user:" + idx : "__custom__");
+      updateFolderUI(msg);
+    };
+    if (useFiles){
+      window.cncAPI.savePreset(name, entry).then(function(res){
+        cachedUserPresets = (res && res.presets) || [];
+        insertsFolderPath = (res && res.path) || insertsFolderPath;
+        done("Insert saved as a file in the CNC_Inserts folder: " + name);
+      }).catch(function(){ updateFolderUI("Could not save the insert file."); });
+    } else {
+      var mine = getUserPresets(); var replaced = false;
+      for (var j=0;j<mine.length;j++){ if (mine[j].name === name){ mine[j] = entry; replaced = true; break; } }
+      if (!replaced) mine.push(entry);
+      storeSave("cncPresetsV1", mine);
+      done(replaced ? ("Preset updated: " + name) : ("Preset saved: " + name));
+    }
+  });
+
+  $("deletePresetBtn").addEventListener("click", function(){
+    var v = $("presetSelect").value;
+    if (v.indexOf("user:") !== 0){ updateFolderUI("Select one of YOUR saved inserts first - built-in inserts cannot be deleted."); return; }
+    var idx = parseInt(v.slice(5),10);
+    var mine = getUserPresets();
+    var gone = mine[idx] ? mine[idx].name : "";
+    var finish = function(){ renderPresetOptions("__custom__"); var pi=$("presetInfo"); if(pi){pi.style.display="none"; pi.textContent="";} updateFolderUI("Insert deleted: " + gone); };
+    if (useFiles){
+      window.cncAPI.deletePreset(gone).then(function(res){
+        cachedUserPresets = (res && res.presets) || [];
+        insertsFolderPath = (res && res.path) || insertsFolderPath;
+        finish();
+      }).catch(function(){ updateFolderUI("Could not delete the insert file."); });
+    } else {
+      mine.splice(idx,1); storeSave("cncPresetsV1", mine); finish();
+    }
+  });
+
+  $("openFolderBtn").addEventListener("click", function(){
+    if (useFiles){
+      window.cncAPI.openInsertsFolder().then(function(pth){
+        if (pth) insertsFolderPath = pth;
+        updateFolderUI("Opened the CNC_Inserts folder on the Desktop.");
+      }).catch(function(){ updateFolderUI("Could not open the folder."); });
+    } else {
+      updateFolderUI("In the desktop program, your inserts are saved as files in Desktop\\CNC_Inserts - use the Setup.exe version for that.");
+    }
+  });
+
+  /* ---------- history of readings ---------- */
+  function getHistory(){ var v = storeLoad("cncHistoryV1", []); return Array.isArray(v) ? v : []; }
+
+  function renderHistory(){
+    var list = $("historyList");
+    var h = getHistory();
+    if (!h.length){
+      list.innerHTML = '<p class="empty">No readings saved yet. Press SAVE READING to store the current values.</p>';
+      return;
+    }
+    var html = "";
+    h.forEach(function(e, i){
+      html += '<div class="entry">' +
+        '<b class="name">' + esc(e.matName || "Reading") + '</b>' +
+        '<div class="meta">' + esc(e.dateStr) + '</div>' +
+        '<div class="mono">Vc: ' + esc(e.vcText) + ' | Feed: ' + esc(e.fText) + ' | D: ' + esc(e.diam) + ' mm | ap: ' + esc(e.apText) + '</div>' +
+        '<div class="mono"><b>S = ' + esc(e.sText) + ' RPM</b> &nbsp;|&nbsp; <b>F' + esc(e.fWord) + '</b></div>' +
+        '<div class="acts">' +
+          '<button type="button" class="action btn-steel btn-small" data-load="' + i + '">LOAD VALUES</button>' +
+          '<button type="button" class="action btn-red btn-small" data-del="' + i + '">DELETE</button>' +
+        '</div></div>';
+    });
+    list.innerHTML = html;
+
+    list.querySelectorAll("[data-load]").forEach(function(b){
+      b.addEventListener("click", function(){
+        var idx = parseInt(b.getAttribute("data-load"),10);
+        var e = getHistory()[idx]; if (!e) return;
+        loadingPreset = true; setFields(e); calculate(); loadingPreset = false;
+        renderPresetOptions("__custom__");
+        window.scrollTo({top:0, behavior:"smooth"});
+      });
+    });
+    list.querySelectorAll("[data-del]").forEach(function(b){
+      b.addEventListener("click", function(){
+        var idx = parseInt(b.getAttribute("data-del"),10);
+        var hh = getHistory(); hh.splice(idx,1); storeSave("cncHistoryV1", hh); renderHistory();
+      });
+    });
+  }
+
+  $("saveReadingBtn").addEventListener("click", function(){
+    var c = calculate();
+    if (c.sMid === null){ $("warn").style.display = "block"; return; }
+    var vcFactor  = (c.vcUnit === "SFM") ? 0.3048 : 1;
+    var feedFactor = (c.fUnit === "IPR") ? 25.4 : 1;
+    var vc = loHi(parseNum(c.vcMin), parseNum(c.vcMax));
+    var fd = loHi(parseNum(c.fMin), parseNum(c.fMax));
+    var e = {
+      dateStr: new Date().toLocaleString(),
+      matName: c.matName,
+      vcMin:c.vcMin, vcMax:c.vcMax, vcUnit:c.vcUnit,
+      fMin:c.fMin, fMax:c.fMax, fUnit:c.fUnit,
+      ap:c.ap, diam:c.diam,
+      vcText: (vc[0]===null ? "—" : fmtRange(vc[0]*vcFactor, vc[1]*vcFactor, 0) + " " + c.vcUnit),
+      fText:  (fd[0]===null ? "—" : fmtRange(fd[0]*feedFactor, fd[1]*feedFactor, 2) + " mm/rev"),
+      apText: (c.apVal === null ? "—" : String(c.apVal)),
+      sText: String(c.sMid),
+      fWord: (c.fMid === null ? "—" : c.fMid.toFixed(2))
+    };
+    var h = getHistory();
+    h.unshift(e);
+    if (h.length > 50) h = h.slice(0,50);
+    storeSave("cncHistoryV1", h);
+    renderHistory();
+    $("copyMsg").textContent = "Reading saved below.";
+  });
+
+  $("clearHistoryBtn").addEventListener("click", function(){
+    if (confirm("Delete all saved readings?")){
+      storeSave("cncHistoryV1", []); renderHistory();
+    }
+  });
+
+  /* ---------- copy ---------- */
+  $("copyBtn").addEventListener("click", function(){
+    var c = calculate();
+    var txt = (c.sMid === null) ? "" : ("S" + c.sMid + " M03");
+    if (!txt){ $("copyMsg").textContent = "Nothing to copy yet."; return; }
+    var done = function(){ $("copyMsg").textContent = "Copied: " + txt; };
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(txt).then(done, function(){ $("copyMsg").textContent = "Copy this: " + txt; });
+    } else { $("copyMsg").textContent = "Copy this: " + txt; }
+  });
+
+  /* ---------- printing (standalone document) ---------- */
+  var PRINT_CSS = "@page{size:A4 portrait;margin:10mm}"
+    + "body{font-family:Arial,Helvetica,sans-serif;color:#000;margin:0}"
+    + ".sheet-head{display:flex;justify-content:space-between;gap:20px;border-bottom:4px solid #232a31;padding-bottom:7px;margin-bottom:8px}"
+    + ".sheet-title{font-size:20px;font-weight:bold;color:#232a31;letter-spacing:.5px}"
+    + ".sheet-sub{color:#444;margin-top:4px;font-size:11.5px}"
+    + ".sheet-date{text-align:right;font-size:11px;color:#333}"
+    + ".sheet-date span{font-weight:bold}"
+    + ".sheet-sec{background:#232a31;color:#fff;font-weight:bold;padding:6px 9px;margin:10px 0 0;font-size:13.5px}"
+    + ".sheet-sec.rec{background:#b35c00}"
+    + ".sheet-table{width:100%;border-collapse:collapse;font-size:13px}"
+    + ".sheet-table th,.sheet-table td{border:1px solid #999;padding:5px 8px;text-align:left;vertical-align:middle}"
+    + ".sheet-table th{background:#eceff3}"
+    + ".rec-big{font-size:17px;font-weight:bold;color:#14532d}"
+    + ".write-line{border-bottom:1.5px solid #666;height:15px}"
+    + ".sheet-notes{font-size:12px;line-height:1.45;border:1px solid #999;padding:7px 12px 7px 28px;margin:0}"
+    + ".sheet-sign{width:100%;border-collapse:collapse;margin-top:12px;font-size:12px}"
+    + ".sheet-sign td{padding:10px 8px 3px}"
+    + ".sheet-foot{margin-top:10px;font-size:10.5px;color:#555;border-top:1px solid #bbb;padding-top:6px;line-height:1.5}";
+
+  function buildPrintHTML(){
+    calculate();
+    var sheet = document.getElementById("printSheet");
+    return "<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"UTF-8\">"
+      + "<title>CNC Cutting Setup Sheet</title><style>" + PRINT_CSS + "</style></head><body>"
+      + sheet.innerHTML + "</body></html>";
+  }
+
+  function fallbackPrint(html){
+    var ifr = document.createElement("iframe");
+    ifr.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0;";
+    document.body.appendChild(ifr);
+    var win = ifr.contentWindow;
+    win.document.open(); win.document.write(html); win.document.close();
+    win.focus();
+    setTimeout(function(){ try { win.print(); } catch(e){} }, 400);
+    setTimeout(function(){ if (ifr.parentNode) ifr.parentNode.removeChild(ifr); }, 60000);
+  }
+
+  function printSetupSheet(){
+    var html = buildPrintHTML();
+    if (window.cncAPI && window.cncAPI.printSetup){
+      window.cncAPI.printSetup(html).then(function(ok){
+        if (!ok) fallbackPrint(html);
+      }).catch(function(){ fallbackPrint(html); });
+    } else {
+      fallbackPrint(html);
+    }
+  }
+
+  $("printBtn").addEventListener("click", function(){ printSetupSheet(); });
+
+  /* ---------- manual edits ---------- */
+  ["vcMin","vcMax","vcUnit","fMin","fMax","fUnit","ap","diam"].forEach(function(id){
+    $(id).addEventListener("input", function(){ calculate(); markCustom(); });
+    $(id).addEventListener("change", function(){ calculate(); markCustom(); });
+  });
+
+  /* ---------- init ---------- */
+  syncSegs();
+  renderPresetOptions("__custom__");
+  calculate();
+  renderHistory();
+  updateFolderUI("");
+  if (useFiles){
+    window.cncAPI.listPresets().then(function(res){
+      cachedUserPresets = (res && res.presets) || [];
+      insertsFolderPath = (res && res.path) || "";
+      renderPresetOptions($("presetSelect").value || "__custom__");
+      updateFolderUI("");
+    }).catch(function(){});
+  }
+})();
+</script>
+<script>
+if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
+  window.addEventListener('load', function(){
+    navigator.serviceWorker.register('sw.js').catch(function(){});
+  });
+}
+</script>
+</body>
+</html>
