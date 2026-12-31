@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -278,6 +278,69 @@
     input[type="text"] { font-size:16px; }
     .dro .big.xl { font-size:36px; }
     .dro .big.lg { font-size:25px; }
+  }
+
+  /* ================= MOBILE: panels 01+02 only, fits one screen ================= */
+  * { -webkit-tap-highlight-color: transparent; }
+  html, body, button, input, select, a { touch-action: manipulation; }
+  @media (max-width:640px){
+    /* keep only INPUTS (01) and RESULTS (02): hide Saved Inserts, Saved Readings, spec plate */
+    .wrap > section.panel, .spec-plate { display:none !important; }
+    /* no Save / Print / folder buttons on mobile, no material-name field */
+    #saveReadingBtn, #printBtn, #openFolderBtn, #matName, label[for="matName"] { display:none !important; }
+    .hint { display:none !important; }
+    /* slim header: one line title */
+    .header-inner { padding:8px 12px 7px; flex-wrap:nowrap; gap:10px; }
+    .brand-tag, header .sub, .maker-plate { display:none !important; }
+    header h1 { font-size:18px; margin:0; white-space:nowrap; }
+    .hazard { height:6px; }
+    .wrap { padding:8px 9px calc(8px + env(safe-area-inset-bottom, 0px)); }
+    .panel { margin-bottom:9px; }
+    .panel-head { padding:7px 11px; }
+    .panel-head h2 { font-size:13.5px; }
+    .panel-body { padding:8px 9px 9px; }
+    .group { padding:8px 9px 7px; margin-bottom:8px; }
+    .group-head { margin-bottom:5px; }
+    .group-label { font-size:12.5px; }
+    .row2step[style] { margin-bottom:8px !important; }
+    .step-btn { width:30px; flex-basis:30px; height:42px; font-size:18px; }
+    input[type="text"], select.big { height:42px; font-size:17px; padding:4px 5px; }
+    .seg-btn { padding:6px 12px; font-size:12.5px; min-height:34px; }
+    .dro { padding:8px 8px 7px; margin-bottom:8px; }
+    .dro .big.xl { font-size:38px; margin:2px 0 1px; }
+    .dro .big.lg { font-size:26px; }
+    .dro .sub { font-size:11px; line-height:1.4; }
+    .btn-small { min-height:36px; font-size:12px; }
+    .copy-row { margin-top:6px; }
+    .summary-rows .srow { padding:4px 2px; font-size:11px; }
+    .warn { margin-bottom:8px; }
+    footer.maker { padding:2px 8px 6px; }
+    .maker-line { font-size:9px; }
+  }
+
+  /* ================= MOBILE fits-one-screen squeeze ================= */
+  @media (max-width:640px){
+    .header-inner { padding:6px 10px 5px; }
+    header h1 { font-size:17px; }
+    .panel { margin-bottom:8px; }
+    .panel-head { padding:6px 10px; }
+    .panel-body { padding:7px 8px 8px; }
+    .group { padding:6px 8px; margin-bottom:6px; }
+    .group-head { margin-bottom:4px; }
+    label.field-label { margin-bottom:3px; }
+    .seg-btn { padding:5px 11px; min-height:32px; }
+    .step-btn { height:38px; }
+    input[type="text"], select.big { height:38px; }
+    .row2step[style] { margin-bottom:6px !important; }
+    .dro { padding:7px 7px 6px; margin-bottom:7px; }
+    .dro .big.xl { font-size:36px; }
+    .dro .big.lg { font-size:25px; }
+    .dro-grid .dro .sub { font-size:10.5px; line-height:1.35; }
+    #copyBtn { min-height:34px !important; height:34px; font-size:12px; padding:0 14px; }
+    #resSRange, #resProgram { display:inline; }
+    #resProgram::before { content:"  \00B7  "; }
+    .summary-rows .srow { padding:3px 2px; font-size:10.5px; }
+    footer.maker { padding:1px 8px 4px; }
   }
 </style>
 </head>
@@ -1035,6 +1098,14 @@ if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
     navigator.serviceWorker.register('sw.js').catch(function(){});
   });
 }
+</script>
+
+<script>
+/* Mobile: stop double-tap / pinch zoom on the app screen */
+(function(){
+  document.addEventListener('dblclick', function(e){ e.preventDefault(); }, { passive:false });
+  document.addEventListener('gesturestart', function(e){ e.preventDefault(); }, { passive:false });
+})();
 </script>
 </body>
 </html>
